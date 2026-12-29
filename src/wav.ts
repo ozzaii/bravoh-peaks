@@ -55,11 +55,17 @@ export function decodeWav(input: Uint8Array | ArrayBuffer): DecodedWav {
     const chunkSize = view.getUint32(offset + 4, true);
     const body = offset + 8;
     if (chunkId === "fmt ") {
+      if (chunkSize < 16 || body + chunkSize > bytes.byteLength) {
+        throw new TypeError("decodeWav: invalid or truncated fmt chunk");
+      }
       formatCode = view.getUint16(body, true);
       channels = view.getUint16(body + 2, true);
       sampleRateHz = view.getUint32(body + 4, true);
       bitsPerSample = view.getUint16(body + 14, true);
-      if (formatCode === FORMAT_EXTENSIBLE && chunkSize >= 26) {
+      if (formatCode === FORMAT_EXTENSIBLE) {
+        if (chunkSize < 40) {
+          throw new TypeError("decodeWav: truncated WAVE_FORMAT_EXTENSIBLE fmt chunk");
+        }
         formatCode = view.getUint16(body + 24, true); // subformat's first word
       }
     } else if (chunkId === "data") {
